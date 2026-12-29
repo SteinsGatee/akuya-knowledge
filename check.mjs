@@ -57,3 +57,17 @@ test('返工率 12.5% 时打平，13% 时每月多花 200 美元', () => {
   assert.deepEqual(monthlyCost(12.5), { next: 7000, savings: 0 })
   assert.deepEqual(monthlyCost(13), { next: 7200, savings: -200 })
 })
+test('知识树的 25 个分支正好覆盖 100 篇笔记', () => {
+  const all = Object.entries(load('topics')).flatMap(([group, topics]) =>
+    topics.map(t => {
+      assert.ok(t.ids.length && t.ids.every(id => notes[id]?.group === group))
+      return t.ids
+    })
+  )
+  assert.equal(all.length, 25)
+  assert.deepEqual(
+    all.flat().sort((a, b) => a - b),
+    notes.map(n => n.index)
+  )
+  assert.equal(new Set(notes.flatMap(n => n.links.map(l => l.split('/').at(-1)))).size, 23)
+})

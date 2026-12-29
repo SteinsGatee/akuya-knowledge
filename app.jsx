@@ -6,9 +6,16 @@ import { gsap } from 'gsap'
 import {
   Search,
   Bookmark,
-  BookOpen,
   Route,
-  Lightbulb,
+  Boxes,
+  Bot,
+  BrainCircuit,
+  CodeXml,
+  Mic,
+  Sprout,
+  Leaf,
+  LibraryBig,
+  TreeDeciduous,
   ArrowUpRight,
   List,
   LayoutGrid,
@@ -24,12 +31,11 @@ import {
   ArrowUp,
   ArrowDownUp,
   Link2,
-  FileText,
   Play,
-  Layers,
   ChevronRight
 } from 'lucide-react'
 import notes from './notes.json'
+import taxonomy from './topics.json'
 import paths from './paths.json'
 import questions from './quiz.json'
 
@@ -58,6 +64,7 @@ const terms = new Map(
         n.source,
         n.group,
         ...n.tags,
+        ...n.links,
         n.lead,
         ...n.points.flat(),
         n.practice,
@@ -98,10 +105,10 @@ function Header({ tab, go, saved, open }) {
           akuya
         </button>
         <nav aria-label="主导航">
-          {[BookOpen, Route, Bookmark].map((Icon, i) => (
+          {[TreeDeciduous, Route, Bookmark].map((Icon, i) => (
             <button key={i} aria-current={tab === i ? 'page' : undefined} onClick={() => go(i)}>
               <Icon size={17} />
-              {['知识库', '学习路线', '我的收藏'][i]}
+              {['知识树', '学习路线', '我的收藏'][i]}
               {i === 2 && saved > 0 && <small>{saved}</small>}
             </button>
           ))}
@@ -155,13 +162,127 @@ function SearchBar({ value, onChange, input }) {
     </div>
   )
 }
-function Intro(props) {
-  const art = useRef(null)
+const lab = 'https://github.com/SteinsGatee/akuya-code-lab'
+const branches = [
+  ['产品实战', Boxes, 31.9, 12.6, '#ff9858'],
+  ['Agent 工程', Bot, 68.1, 12.6, '#c69be4'],
+  ['大模型', BrainCircuit, 14.5, 33.3, '#87cea2'],
+  ['全栈开发', CodeXml, 85.5, 33.3, '#82c9f0'],
+  ['人物访谈', Mic, 17.3, 55.8, '#ffcd54'],
+  ['创业与成长', Sprout, 82.7, 55.8, '#ff9a97']
+]
+function TreeHome({ choose, done, showCatalog }) {
+  const ref = useRef(null)
   useEffect(() => {
-    if (!motion.matches) gsap.from(art.current, { y: 9, duration: 0.6, ease: 'power3.out' })
+    if (!motion.matches)
+      gsap.fromTo(
+        ref.current.querySelectorAll('.bough-inner'),
+        { y: 9, scale: 0.94 },
+        { y: 0, scale: 1, stagger: 0.04, duration: 0.34, ease: 'back.out(1.9)' }
+      )
   }, [])
   return (
-    <section className="intro">
+    <section className="grove" ref={ref} aria-label="知识树">
+      <div className="knowledge-tree">
+        <img src="tree.webp" alt="一本打开的书上长出六枝彩色的知识树" fetchPriority="high" />
+        {branches.map(([g, Icon, x, y, color]) => {
+          const group = notes.filter(n => n.group === g),
+            read = group.filter(n => done.includes(n.bv)).length
+          return (
+            <button
+              key={g}
+              className="bough"
+              style={{ '--x': x + '%', '--y': y + '%', '--paint': color }}
+              onClick={() => choose(g)}
+            >
+              <span className="bough-inner">
+                <i>
+                  <Icon size={21} />
+                </i>
+                <span>
+                  <b>{g}</b>
+                  <small>
+                    {read ? read + ' / ' : ''}
+                    {group.length} 篇{read ? '已学' : '笔记'}
+                  </small>
+                </span>
+                <ChevronRight size={16} />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="grove-bottom">
+        <span>
+          <Sprout size={18} />
+          已学 {done.length} / {notes.length} 篇
+        </span>
+        <button onClick={showCatalog}>
+          <LibraryBig size={17} />
+          全部笔记
+          <ArrowRight size={15} />
+        </button>
+      </div>
+    </section>
+  )
+}
+function Branch({ name, back, open, done, saved, toggle }) {
+  const [part, setPart] = useState(0)
+  const [, Icon, , , paint] = branches.find(([group]) => group === name)
+  const topics = taxonomy[name]
+  const topic = topics[part]
+  const list = topic.ids.map(id => notes.find(n => n.index === id))
+  return (
+    <section className="branch-view" style={{ '--paint': paint }}>
+      <button className="tree-back" onClick={back}>
+        <ArrowLeft size={16} />
+        返回知识树
+      </button>
+      <div className="map-body">
+        <div className="branch-chooser">
+          <div className="branch-name">
+            <i>
+              <Icon size={27} />
+            </i>
+            <h2>{name}</h2>
+          </div>
+          <div className="twigs">
+            {topics.map((t, j) => (
+              <button key={t.title} className="twig" aria-pressed={j === part} onClick={() => setPart(j)}>
+                <Leaf size={17} />
+                {t.title}
+                <small>{t.ids.length}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="leaf-view" key={part}>
+          <p className="prompt">{topic.question}</p>
+          <div className="leaves">
+            {list.map(n => (
+              <div className="leaf-pair" key={n.bv}>
+                <a href={'#' + n.bv} onClick={e => open(e, n)} className="note-leaf">
+                  <Cover art={n.art} />
+                  <span>
+                    <b>{n.title}</b>
+                    <small>
+                      {n.tags.slice(0, 2).join(' · ')}　{format(n.duration)}
+                    </small>
+                  </span>
+                  {done.includes(n.bv) && <CheckCircle2 size={17} className="green" />}
+                </a>
+                <Save n={n} saved={saved} toggle={toggle} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+function Intro({ showTree, ...props }) {
+  return (
+    <section className="tree-intro">
       <div>
         <h1>
           <strong>akuya</strong> 的
@@ -179,26 +300,13 @@ function Intro(props) {
             </svg>
           </span>
         </h1>
-        <p className="sub">从 AI 和全栈开发到产品创业，记下值得反复用的方法。</p>
-        <div className="metrics">
-          <span>
-            <FileText />
-            {notes.length} 篇笔记
-          </span>
-          <i />
-          <span>
-            <Layers />
-            {groups.length - 1} 个主题
-          </span>
-          <i />
-          <span>
-            <Lightbulb />
-            {pointCount} 个知识点
-          </span>
+        <div className="tree-caption">
+          {showTree ? '点开树枝，探索 ' : ''}
+          <b>{notes.length}</b> 篇笔记<span>·</span>
+          <b>{pointCount}</b> 个知识点
         </div>
-        <SearchBar {...props} />
       </div>
-      <img ref={art} className="hero" src="hero.webp" alt="" fetchPriority="high" />
+      <SearchBar {...props} />
     </section>
   )
 }
@@ -523,11 +631,11 @@ function Reader({ n, close, open, done, mark, ...s }) {
           </section>
           {n.links.length > 0 && (
             <div className="repos">
-              <h3>作者简介中的代码仓库</h3>
+              <h3>akuya 的配套代码</h3>
               {n.links.map(href => (
-                <External key={href} href={href}>
+                <External key={href} href={lab + '/tree/main/projects/' + href.split('/').at(-1)}>
                   <Github />
-                  {href.slice(19)}
+                  {href.split('/').at(-1)}
                   <ArrowUpRight size={15} />
                 </External>
               ))}
@@ -561,6 +669,8 @@ function Reader({ n, close, open, done, mark, ...s }) {
   )
 }
 function App() {
+  const [catalog, setCatalog] = useState(false),
+    [branch, setBranch] = useState('')
   const [tab, setTab] = useState(0),
     [group, choose] = useState('全部'),
     [query, search] = useState(''),
@@ -575,6 +685,8 @@ function App() {
     lenis = useRef(null),
     prior = useRef(null)
   function go(i) {
+    setBranch('')
+    setCatalog(false)
     setTab(i)
     choose('全部')
     search('')
@@ -661,6 +773,7 @@ function App() {
   const toggle = (setter, id) =>
     setter(prev => (prev.includes(id) ? prev.filter(i => i !== id) : [id, ...prev]))
   const props = { open, done, saved, toggle: id => toggle(save, id) }
+  const treeMode = tab === 0 && !catalog && !query.trim()
   const bar = {
     input,
     value: query,
@@ -678,7 +791,7 @@ function App() {
         ) : (
           <>
             {tab === 0 ? (
-              <Intro {...bar} />
+              <Intro showTree={treeMode && !branch} {...bar} />
             ) : (
               <div className="pageTitle">
                 <h1>我的收藏</h1>
@@ -686,98 +799,114 @@ function App() {
                 <SearchBar {...bar} />
               </div>
             )}
-            <div className="tools">
-              <div className="filters" aria-label="主题">
-                {groups.map(g => (
-                  <button
-                    aria-pressed={group === g}
-                    key={g}
-                    onClick={() => {
-                      choose(g)
-                      more(12)
-                    }}
-                  >
-                    {g}
+            {treeMode ? (
+              branch ? (
+                <Branch name={branch} back={() => setBranch('')} {...props} />
+              ) : (
+                <TreeHome choose={setBranch} done={done} showCatalog={() => setCatalog(true)} />
+              )
+            ) : (
+              <>
+                {tab === 0 && (
+                  <button className="tree-back" onClick={() => go(0)}>
+                    <TreeDeciduous size={17} />
+                    返回知识树
                   </button>
-                ))}
-              </div>
-              <div className="sorting">
-                <label>
-                  <ArrowDownUp size={16} />
-                  <select
-                    aria-label="笔记排序"
-                    value={order}
-                    onChange={e => {
-                      sort(e.target.value)
-                      more(12)
-                    }}
-                  >
-                    {['最新发布', '最早发布', '时长最短', '时长最长'].map(s => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                  <ChevronDown size={14} />
-                </label>
-                <span />
-                <div>
-                  {['grid', 'list'].map((v, i) => {
-                    const Icon = i ? List : LayoutGrid
-                    return (
+                )}
+                <div className="tools">
+                  <div className="filters" aria-label="主题">
+                    {groups.map(g => (
                       <button
-                        key={v}
-                        aria-label={i ? '列表视图' : '卡片视图'}
-                        aria-pressed={view === v}
-                        onClick={() => changeView(v)}
+                        aria-pressed={group === g}
+                        key={g}
+                        onClick={() => {
+                          choose(g)
+                          more(12)
+                        }}
                       >
-                        <Icon size={18} />
+                        {g}
                       </button>
-                    )
-                  })}
+                    ))}
+                  </div>
+                  <div className="sorting">
+                    <label>
+                      <ArrowDownUp size={16} />
+                      <select
+                        aria-label="笔记排序"
+                        value={order}
+                        onChange={e => {
+                          sort(e.target.value)
+                          more(12)
+                        }}
+                      >
+                        {['最新发布', '最早发布', '时长最短', '时长最长'].map(s => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} />
+                    </label>
+                    <span />
+                    <div>
+                      {['grid', 'list'].map((v, i) => {
+                        const Icon = i ? List : LayoutGrid
+                        return (
+                          <button
+                            key={v}
+                            aria-label={i ? '列表视图' : '卡片视图'}
+                            aria-pressed={view === v}
+                            onClick={() => changeView(v)}
+                          >
+                            <Icon size={18} />
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-            {(query || group !== '全部') && (
-              <div className="result" role="status">
-                找到 {list.length} 篇笔记{' '}
-                <button
-                  onClick={() => {
-                    choose('全部')
-                    search('')
-                    more(12)
-                  }}
-                >
-                  清除筛选 <X size={14} />
-                </button>
-              </div>
-            )}
-            <div className={'cards ' + view}>
-              {list.slice(0, limit).map(n => (
-                <Card key={n.bv} n={n} {...props} />
-              ))}
-            </div>
-            {!list.length && (
-              <div className="empty">
-                <Bookmark size={32} />
-                <h2>{tab === 2 && !saved.length ? '还没有收藏' : '没有匹配的笔记'}</h2>
-                <p>
-                  {tab === 2 && !saved.length
-                    ? '点击笔记右上角的书签，就能在这里找到它。'
-                    : '换个关键词，或清除主题筛选再试。'}
-                </p>
-                <button onClick={() => go(0)}>
-                  查看全部笔记 <ArrowRight size={16} />
-                </button>
-              </div>
-            )}
-            {list.length > limit && (
-              <div className="load">
-                <button onClick={() => more(limit + 12)}>
-                  加载更多 <ChevronDown size={16} />
-                </button>
-                <small>
-                  已显示 {limit} / {list.length} 篇
-                </small>
-              </div>
+                {(query || group !== '全部') && (
+                  <div className="result" role="status">
+                    找到 {list.length} 篇笔记{' '}
+                    <button
+                      onClick={() => {
+                        choose('全部')
+                        search('')
+                        more(12)
+                      }}
+                    >
+                      清除筛选 <X size={14} />
+                    </button>
+                  </div>
+                )}
+                <div className={'cards ' + view}>
+                  {list.slice(0, limit).map(n => (
+                    <Card key={n.bv} n={n} {...props} />
+                  ))}
+                </div>
+                {!list.length && (
+                  <div className="empty">
+                    <Bookmark size={32} />
+                    <h2>{tab === 2 && !saved.length ? '还没有收藏' : '没有匹配的笔记'}</h2>
+                    <p>
+                      {tab === 2 && !saved.length
+                        ? '点击笔记右上角的书签，就能在这里找到它。'
+                        : '换个关键词，或清除主题筛选再试。'}
+                    </p>
+                    <button onClick={() => go(0)}>
+                      回到知识树 <ArrowRight size={16} />
+                    </button>
+                  </div>
+                )}
+                {list.length > limit && (
+                  <div className="load">
+                    <button onClick={() => more(limit + 12)}>
+                      加载更多 <ChevronDown size={16} />
+                    </button>
+                    <small>
+                      已显示 {limit} / {list.length} 篇
+                    </small>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
@@ -786,8 +915,8 @@ function App() {
         <div>
           akuya 的知识库 · 个人学习笔记 <span>更新于 2026.12.29</span>
         </div>
-        <External href={git}>
-          GitHub <ArrowUpRight size={14} />
+        <External href={lab}>
+          配套代码库 <ArrowUpRight size={14} />
         </External>
       </footer>
       {reader && (
