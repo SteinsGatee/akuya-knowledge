@@ -101,3 +101,15 @@ test('每题可定位到具体工具，选项互异且有唯一答案和解释',
   }
   assert.deepEqual(used,new Set(Object.keys(project.tools)))
 })
+
+test('三类训练实测都从相关问题的解析直达演示', () => {
+  const replay = project.questions.filter(q => q.record)
+  assert.equal(replay.length, 3)
+  const anchors = replay.map(q => {
+    const u = new URL(q.record.href)
+    assert.equal(u.origin + u.pathname, 'https://steinsgatee.github.io/agent-learning/agent-atelier/')
+    assert.ok(q.record.label)
+    return u.hash
+  })
+  assert.deepEqual(anchors.sort(), ['#evolve/6', '#multi/5', '#personal/8'])
+})

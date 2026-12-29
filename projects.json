@@ -178,7 +178,11 @@
         "由证据审校节点自动放行"
       ],
       "answer": 1,
-      "reason": "重放会重新检索并应用退回记录，原来的审阅意见仍在。核对一致只说明内容可复现，流程还会停在人工签批前。"
+      "reason": "重放会重新检索并应用退回记录，原来的审阅意见仍在。核对一致只说明内容可复现，流程还会停在人工签批前。",
+      "record": {
+        "label": "看个人助理收到拒绝后的反应",
+        "href": "https://steinsgatee.github.io/agent-learning/agent-atelier/#personal/8"
+      }
     },
     {
       "bv": "BV1k4HZ6xEHR",
@@ -204,7 +208,11 @@
         "4 个独立验证订单"
       ],
       "answer": 0,
-      "reason": "只修首错会回到旧策略。全量评测按 6 个公开订单选择改动，结束后再用 4 个独立订单验收，避免边调边看验收题。"
+      "reason": "只修首错会回到旧策略。全量评测按 6 个公开订单选择改动，结束后再用 4 个独立订单验收，避免边调边看验收题。",
+      "record": {
+        "label": "看包邮规则怎样通过或撤回",
+        "href": "https://steinsgatee.github.io/agent-learning/agent-atelier/#evolve/6"
+      }
     },
     {
       "bv": "BV1Y52nzjEFr",
@@ -309,7 +317,11 @@
         "保留两处原文，先核对统计口径"
       ],
       "answer": 2,
-      "reason": "审校节点把不同数值放进待核区。核对取数时间、订单状态和统计范围后，审阅人才能判断两者是否可以直接比较。"
+      "reason": "审校节点把不同数值放进待核区。核对取数时间、订单状态和统计范围后，审阅人才能判断两者是否可以直接比较。",
+      "record": {
+        "label": "看两方取证与转人工的实测",
+        "href": "https://steinsgatee.github.io/agent-learning/agent-atelier/#multi/5"
+      }
     },
     {
       "bv": "BV1wuURB1ELF",

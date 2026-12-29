@@ -154,6 +154,11 @@ export function ProjectPractice({ start, select, answers, solved, update, open, 
               <div className="lab-explain">
                 <strong>{passed ? '答对了' : '答案是 ' + 'ABC'[answer]}</strong>
                 <p>{reason}</p>
+                {item.record && (
+                  <a className="lab-note-jump" href={item.record.href} target="_blank" rel="noopener noreferrer">
+                    {item.record.label} <ArrowUpRight size={15} />
+                  </a>
+                )}
                 {solved === projectItems.length && (
                   <p>全部 {solved} 题已通过。可以从题号回看任意一次实验。</p>
                 )}
