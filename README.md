@@ -4,6 +4,16 @@
 
 这是 akuya 整理的个人知识库，记录 AI、开发、产品和创业实践。第一批笔记来自肖恩君 Sean 从 2019 年 10 月到 2026 年 12 月的 100 期公开视频。每篇中文笔记有一个核心问题、分解要点、动手练习和原片入口。可以搜工具名、正文、章节或 BV 号。
 
+## [Agent 项目实操](https://steinsgatee.github.io/akuya-knowledge/#agent-labs)
+
+前 13 题跟着「搭一个能办事的 Agent」学习路线走，后 10 题继续练习记忆、协作和结果核对。共覆盖 22 篇 Agent 工程笔记和 1 篇模型成本笔记。每题都能打开项目或对应的工具说明，也能回到原笔记。答题结果和阅读进度分别保存在当前浏览器。
+
+- [核对真实交易](https://steinsgatee.github.io/akuya-knowledge/#agent-labs/BV1WoeozgEyn)。同一天售出和冲销各 80,995 件，能据此判断退款到账吗？
+- [复核两份不同的周报](https://steinsgatee.github.io/akuya-knowledge/#agent-labs/BV1M3ZnBUEMA)。一份写着 1,284 单，另一份却是 1,248 单，怎样保留核对依据？
+- [算一算换模型的成本](https://steinsgatee.github.io/akuya-knowledge/#agent-labs/BV1Y52nzjEFr)。对照四个模型的实测，区分工具选择错误和人工返工。
+
+这些练习由 Akuya 根据配套项目补充，独立于原视频与笔记计数。交易案例采用 [Shelf Pilot 清洗的历史数据](https://github.com/SteinsGatee/shelf-pilot/blob/main/DATA.md)，原始来源为 Chen, D. (2015). [Online Retail](https://doi.org/10.24432/C5BW33). UCI Machine Learning Repository. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。案例中的商品指标已筛选并汇总。
+
 ## 从一个问题开始
 
 - [自我进化的 Agent 如何验收改动](https://steinsgatee.github.io/akuya-knowledge/#BV1TSmDzZEBT)　分清记忆、技能、代码和模型，再用八道情景题练习独立评测。
@@ -23,7 +33,7 @@
 
 ## 维护
 
-修改 `notes.json` 中的笔记，保持已有的 `bv` 和 `index` 不变。知识树的分支在 `topics.json` 中维护。学习路线在 `paths.json` 中引用这些编号。新增内容时同步调整收录数量和时长测试。
+修改 `notes.json` 中的笔记，保持已有的 `bv` 和 `index` 不变。知识树的分支在 `topics.json` 中维护。学习路线在 `paths.json` 中引用这些编号。新增内容时同步调整收录数量和时长测试。项目实操在 `projects.json` 中按 BV 号关联，`projects.jsx` 负责答题、复习和笔记跳转。
 
 ```sh
 npm ci

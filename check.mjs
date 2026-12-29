@@ -71,3 +71,33 @@ test('知识树的 25 个分支正好覆盖 100 篇笔记', () => {
   )
   assert.equal(new Set(notes.flatMap(n => n.links.map(l => l.split('/').at(-1)))).size, 23)
 })
+
+const project = load('projects')
+test('项目实操覆盖 Agent 工程和第一条学习路线，顺序与原片一一对应', () => {
+  const actual = project.questions.map(q => q.bv)
+  const main = paths[0].ids.map(index => notes[index].bv)
+  const expected = new Set([...main,...notes.filter(n=>n.group==='Agent 工程').map(n=>n.bv)])
+  assert.equal(actual.length,23)
+  assert.deepEqual(actual.slice(0, main.length), main)
+  assert.equal(actual.length, expected.size)
+  assert.deepEqual(new Set(actual),expected)
+})
+
+test('每题可定位到具体工具，选项互异且有唯一答案和解释', () => {
+  const used = new Set()
+  for (const q of project.questions) {
+    assert.ok(q.task && q.question && q.reason,q.bv)
+    assert.equal(q.options.length, 3)
+    assert.ok(q.options.every(s => s.trim()))
+    assert.equal(new Set(q.options).size,3)
+    assert.ok(Number.isInteger(q.answer) && q.options[q.answer])
+    for(const id of [q.tool, q.also].filter(Boolean)){
+      assert.ok(project.tools[id]?.name,q.bv)
+      const u = new URL(project.tools[id].href)
+      assert.equal(u.protocol,'https:')
+      assert.ok(u.hostname==='steinsgatee.github.io' || (u.hostname==='github.com' && u.pathname.startsWith('/SteinsGatee/')))
+      used.add(id)
+    }
+  }
+  assert.deepEqual(used,new Set(Object.keys(project.tools)))
+})

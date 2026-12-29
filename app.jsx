@@ -38,6 +38,7 @@ import notes from './notes.json'
 import taxonomy from './topics.json'
 import paths from './paths.json'
 import questions from './quiz.json'
+import { ProjectPractice, projectByBV, projectItems, readPracticeHash } from './projects.jsx'
 
 const git = 'https://github.com/SteinsGatee/akuya-knowledge'
 const source = (n, t = 0) => 'https://www.bilibili.com/video/' + n.bv + '/' + (t ? '?t=' + t : '')
@@ -68,6 +69,8 @@ const terms = new Map(
         n.lead,
         ...n.points.flat(),
         n.practice,
+        projectByBV.get(n.bv)?.toolName || '',
+        projectByBV.get(n.bv)?.question || '',
         ...n.chapters.flat()
       ].join(' ')
     )
@@ -217,6 +220,9 @@ function TreeHome({ choose, done, showCatalog }) {
           <Sprout size={18} />
           已学 {done.length} / {notes.length} 篇
         </span>
+        <a className="lab-shortcut" href="#agent-labs">
+          <Bot size={18} />Agent 实操 <ArrowRight size={15} />
+        </a>
         <button onClick={showCatalog}>
           <LibraryBig size={17} />
           全部笔记
@@ -404,13 +410,18 @@ function Card({ n, open, done, ...s }) {
     </article>
   )
 }
-function Routes({ open, done }) {
+function Routes({ open, done, solved }) {
   return (
     <>
       <div className="pageTitle">
         <h1>学习路线</h1>
         <p>选一个目标，按顺序读笔记、做练习。每篇末尾都能标记进度。</p>
       </div>
+      <a className="lab-invite" href="#agent-labs">
+        <Bot size={26} />
+        <div><strong>Agent 项目实操</strong><p>读完笔记，试一次真实工具。答对 {solved} / {projectItems.length} 题</p></div>
+        <ArrowRight size={18} />
+      </a>
       <div className="routes">
         {paths.map((path, i) => {
           const list = path.ids.map(id => notes.find(n => n.index === id)).filter(Boolean)
@@ -527,6 +538,7 @@ function Reader({ n, close, open, done, mark, ...s }) {
     [copied, setCopied] = useState(false)
   useEffect(() => {
     const d = ref.current
+    const previousTitle = document.title
     d.showModal()
     document.body.style.overflow = 'hidden'
     document.title = n.title + ' · akuya 的知识库'
@@ -534,10 +546,11 @@ function Reader({ n, close, open, done, mark, ...s }) {
     return () => {
       d.close()
       document.body.style.overflow = ''
-      document.title = 'akuya 的知识库'
+      document.title = previousTitle
     }
   }, [n])
   const ready = done.includes(n.bv)
+  const project = projectByBV.get(n.bv)
   const related = notes
     .filter(t => t.bv !== n.bv && t.group === n.group)
     .sort(
@@ -586,6 +599,9 @@ function Reader({ n, close, open, done, mark, ...s }) {
             <Label n={n} />
             <time>{n.day}</time>
             <span>原片 {format(n.duration)}</span>
+            {project && <a className="lab-note-jump" href={'#agent-labs/' + n.bv}>
+              项目实操 <ArrowRight size={14} />
+            </a>}
           </div>
           <h1 id="reader-title">{n.title}</h1>
           <p className="lead">{n.lead}</p>
@@ -629,6 +645,13 @@ function Reader({ n, close, open, done, mark, ...s }) {
             </h3>
             <p>{n.practice}</p>
           </section>
+          {project && (
+            <a className="lab-invite" href={'#agent-labs/' + n.bv}>
+              <Bot size={23} />
+              <div><strong>Akuya 实操 · {project.toolName}</strong><p>{project.question}</p></div>
+              <ArrowRight size={18} />
+            </a>
+          )}
           {n.links.length > 0 && (
             <div className="repos">
               <h3>akuya 的配套代码</h3>
@@ -678,13 +701,18 @@ function App() {
     [limit, more] = useState(12)
   const [view, changeView] = useLocal('view', 'grid'),
     [saved, save] = useLocal('saves', []),
-    [done, setDone] = useLocal('done', [])
+    [done, setDone] = useLocal('done', []),
+    [attempts, setAttempts] = useLocal('projectAnswers', {})
+  const [practice, setPractice] = useState(readPracticeHash)
+  const solved = projectItems.filter(q => attempts[q.bv] === q.answer).length
   const [reader, read] = useState(() => byBV.get(location.hash.slice(1))),
     [up, setUp] = useState(false)
   const input = useRef(null),
     lenis = useRef(null),
     prior = useRef(null)
   function go(i) {
+    if (readPracticeHash()) history.replaceState(null, '', location.href.split('#')[0])
+    setPractice(null)
     setBranch('')
     setCatalog(false)
     setTab(i)
@@ -710,7 +738,18 @@ function App() {
     }
   }
   useEffect(() => {
-    const navigate = () => read(byBV.get(location.hash.slice(1)))
+    const navigate = () => {
+      const n = byBV.get(location.hash.slice(1))
+      read(n)
+      if (n) return
+      const landing = readPracticeHash()
+      setPractice(landing)
+      if (landing) {
+        prior.current = null
+        lenis.current?.scrollTo(0, { immediate: true })
+        scrollTop()
+      }
+    }
     const key = e => {
       if (
         !document.querySelector('dialog[open]') &&
@@ -725,7 +764,7 @@ function App() {
         }
         if (input.current) focus()
         else {
-          setTab(0)
+          go(0)
           requestAnimationFrame(focus)
         }
       }
@@ -740,12 +779,14 @@ function App() {
     scrolling()
     motion.addEventListener('change', scrolling)
     window.addEventListener('popstate', navigate)
+    window.addEventListener('hashchange', navigate)
     window.addEventListener('keydown', key)
     window.addEventListener('scroll', onScroll)
     return () => {
       lenis.current?.destroy()
       motion.removeEventListener('change', scrolling)
       window.removeEventListener('popstate', navigate)
+      window.removeEventListener('hashchange', navigate)
       window.removeEventListener('keydown', key)
       window.removeEventListener('scroll', onScroll)
     }
@@ -784,10 +825,21 @@ function App() {
   }
   return (
     <>
-      <Header open={open} tab={tab} go={go} saved={saved.length} />
+      <Header open={open} tab={practice ? 1 : tab} go={go} saved={saved.length} />
       <main className="shell">
-        {tab === 1 ? (
-          <Routes open={open} done={done} />
+        {practice ? (
+          <ProjectPractice
+            start={practice}
+            select={setPractice}
+            answers={attempts}
+            solved={solved}
+            update={setAttempts}
+            open={open}
+            back={() => go(1)}
+            Cover={Cover}
+          />
+        ) : tab === 1 ? (
+          <Routes open={open} done={done} solved={solved} />
         ) : (
           <>
             {tab === 0 ? (
