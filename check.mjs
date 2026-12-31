@@ -113,3 +113,54 @@ test('三类训练实测都从相关问题的解析直达演示', () => {
   })
   assert.deepEqual(anchors.sort(), ['#evolve/6', '#multi/5', '#personal/8'])
 })
+
+test('英文版和中文一一对应，没有漏译', () => {
+  const en = load('en')
+  assert.deepEqual(Object.keys(en.notes).sort(), notes.map(n => n.bv).sort())
+  for (const n of notes) {
+    const t = en.notes[n.bv]
+    assert.ok(t.title && t.lead && t.practice, n.bv)
+    assert.equal(t.points.length, n.points.length, n.bv)
+    assert.ok(t.points.every(([h, p]) => h && p), n.bv)
+    assert.equal(new Set(t.tags).size, n.tags.length, n.bv)
+    assert.doesNotMatch(JSON.stringify(t), /[\u3400-\u9fff]/, n.bv)
+  }
+  for (const [group, list] of Object.entries(load('topics'))) {
+    assert.equal(en.topics[group].length, list.length, group)
+    assert.ok(en.topics[group].every(t => t.title && t.question), group)
+  }
+  assert.equal(en.paths.length, paths.length)
+  assert.ok(en.paths.every(p => p.name && p.goal))
+  assert.equal(en.quiz.length, quiz.length)
+  for (const [i, q] of en.quiz.entries()) {
+    assert.ok(q.question && q.explanation)
+    assert.equal(new Set(q.options).size, quiz[i].options.length)
+    assert.ok(!('answer' in q), '答案只在 quiz.json 里维护')
+  }
+  for (const [id, { name }] of Object.entries(project.tools)) assert.doesNotMatch(en.tools[id] ?? name, /[\u3400-\u9fff]/, id)
+  assert.deepEqual(Object.keys(en.projects).sort(), project.questions.map(q => q.bv).sort())
+  for (const q of project.questions) {
+    const t = en.projects[q.bv]
+    assert.ok(t.task && t.question && t.reason, q.bv)
+    assert.equal(new Set(t.options).size, q.options.length, q.bv)
+    assert.equal(!!t.record, !!q.record, q.bv)
+    assert.ok(!('answer' in t), '答案只在 projects.json 里维护')
+  }
+})
+
+import { excerpt, find, loose, minutes } from './words.mjs'
+test('搜索不分大小写，认得带空格和连字符的写法，不会跨词误中', () => {
+  const hit = (word, text) => loose(word).test(text)
+  assert.ok(hit('fullstack', 'a Full-Stack app') && hit('chatgpt', 'Chat GPT') && hit("don't", 'don’t'))
+  assert.ok(hit('agent', 'multiagent') && hit('返工', '人工返工'))
+  assert.ok(!hit('rework', 'before work') && !hit('api', 'a pipeline') && !hit('a.c', 'abc'))
+  const found = find('返工')
+  assert.ok(found.length > 1)
+  assert.ok(found.every(({ n }) => JSON.stringify(n).includes('返工')))
+  assert.equal(found[0].n.bv, 'BV1Y52nzjEFr')
+  assert.ok(find('大模型 成本').length < find('成本').length)
+  assert.deepEqual([find(' '), find('zzqq')], [[], []])
+  assert.ok(find('(').every(({ n }) => JSON.stringify(n).includes('(')))
+  assert.equal(excerpt('先算返工，再算返工', [loose('返工')]).map(([s, hit]) => (hit ? '[' + s + ']' : s)).join(''), '先算[返工]，再算[返工]')
+  assert.ok(notes.every(n => minutes(n) >= 1 && minutes(n) <= 9))
+})
